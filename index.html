@@ -38,9 +38,27 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
     .loader { text-align: center; padding: 30px; color: var(--sub); font-size: 14px; }
+    
+    /* Экран блокировки без подписки */
+    #subLock { display: none; position: fixed; inset: 0; background: #fff; z-index: 100; padding: 24px; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    #subLock.show { display: flex; }
+    #subLock .icon { font-size: 54px; margin-bottom: 16px; }
+    #subLock h2 { font-size: 20px; margin-bottom: 10px; color: #000; }
+    #subLock p { font-size: 14px; color: #6d7885; line-height: 1.45; margin-bottom: 24px; max-width: 320px; }
+    .join-btn { background: var(--vk-blue); color: #fff; border: none; padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; width: 100%; max-width: 300px; cursor: pointer; text-decoration: none; display: inline-block; }
+    .check-btn { background: transparent; color: var(--vk-blue); border: none; padding: 12px; font-size: 14px; font-weight: 500; margin-top: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
+
+<div id="subLock">
+  <div class="icon">🔒🚗</div>
+  <h2>Доступно для подписчиков</h2>
+  <p id="subText">Чтобы смотреть поездки и предлагать свои объявления, подпишитесь на нашу группу <b>«Подслушано посёлок Акбулак»</b>.</p>
+  <button class="join-btn" id="joinBtn" onclick="joinCommunity()">Подписаться на группу</button>
+  <a class="join-btn" id="openVkLink" href="https://vk.com" target="_blank" style="display:none;">Открыть группу ВКонтакте</a>
+  <button class="check-btn" id="recheckBtn" onclick="checkSubscription()">Я уже подписался, обновить</button>
+</div>
 
 <div class="header">
   <h1>🚗 Попутчики Акбулак</h1>
@@ -62,7 +80,7 @@
   </div>
 </div>
 
-<div class="list" id="list"><div class="loader">Загрузка поездок...</div></div>
+<div class="list" id="list"><div class="loader">Проверка подписки и загрузка...</div></div>
 
 <button class="fab" onclick="openModal()">+ Предложить поездку</button>
 
@@ -118,9 +136,57 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbyYt1B4UWb6B1bzgt5A7CmuNeriOviktBll734iK3P1VEiLA-DcgFr0rOqBNTIhMm48sQ/exec";
-  if (window.vkBridge) { vkBridge.send("VKWebAppInit"); }
+  const GROUP_ID = 244241654;
+
   let trips = [];
   let currentRole = "ALL";
+
+  async function initApp() {
+    if (window.vkBridge) {
+      try {
+        await vkBridge.send("VKWebAppInit");
+        await checkSubscription();
+      } catch (e) {
+        showBrowserLock();
+      }
+    } else {
+      showBrowserLock();
+    }
+  }
+
+  function showBrowserLock() {
+    document.getElementById("subLock").classList.add("show");
+    document.getElementById("subText").innerHTML = "Это приложение работает только внутри ВКонтакте для подписчиков сообщества <b>«Подслушано посёлок Акбулак»</b>.";
+    document.getElementById("joinBtn").style.display = "none";
+    document.getElementById("recheckBtn").style.display = "none";
+    document.getElementById("openVkLink").style.display = "inline-block";
+  }
+
+  async function checkSubscription() {
+    try {
+      const data = await vkBridge.send("VKWebAppGetGroupInfo", { group_id: GROUP_ID });
+      if (data && (data.is_member === 1 || data.is_admin === 1)) {
+        document.getElementById("subLock").classList.remove("show");
+        loadTrips();
+      } else {
+        document.getElementById("subLock").classList.add("show");
+      }
+    } catch (e) {
+      showBrowserLock();
+    }
+  }
+
+  async function joinCommunity() {
+    try {
+      const res = await vkBridge.send("VKWebAppJoinGroup", { group_id: GROUP_ID });
+      if (res && res.result) {
+        document.getElementById("subLock").classList.remove("show");
+        loadTrips();
+      }
+    } catch (e) {
+      checkSubscription();
+    }
+  }
 
   function updateFormFields() {
     const role = document.getElementById("fRole").value;
@@ -217,7 +283,7 @@
     loadTrips();
   }
 
-  loadTrips();
+  initApp();
 </script>
 </body>
 </html>
