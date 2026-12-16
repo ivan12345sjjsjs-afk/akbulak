@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Попутчики Акбулак</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --vk-blue: #2688eb; --vk-bg: #ebedf0; --card-bg: #ffffff; --text: #000000; --sub: #818c99; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif; margin: 0; padding: 0; }
+    body { background: var(--vk-bg); color: var(--text); padding-bottom: 80px; }
+    .header { background: var(--card-bg); padding: 14px 16px; position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .header h1 { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+    select, input, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d3d9de; border-radius: 8px; font-size: 14px; background: #f2f3f5; outline: none; }
+    select:focus, input:focus, textarea:focus { border-color: var(--vk-blue); background: #fff; }
+    .tabs { display: flex; background: #e1e3e6; border-radius: 8px; padding: 2px; margin-top: 8px; }
+    .tab { flex: 1; text-align: center; padding: 7px; font-size: 13px; font-weight: 500; border-radius: 6px; cursor: pointer; color: #555; }
+    .tab.active { background: #fff; color: #000; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .route { font-weight: 700; font-size: 15px; color: var(--vk-blue); }
+    .badge { font-size: 12px; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    .badge.driver { background: #e5f1ff; color: #1976d2; }
+    .badge.passenger { background: #fff3e0; color: #ef6c00; }
+    .datetime { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .info { font-size: 13px; color: #333; margin-bottom: 4px; }
+    .comment { font-size: 13px; color: var(--sub); background: #f7f8fa; padding: 8px; border-radius: 8px; margin: 8px 0; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+    .author { font-size: 13px; font-weight: 500; }
+    .call-btn { background: #4bb34b; color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; display: inline-block; }
+    .fab { position: fixed; bottom: 16px; left: 16px; right: 16px; background: var(--vk-blue); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(38,136,235,0.4); cursor: pointer; z-index: 20; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; align-items: flex-end; }
+    .modal.open { display: flex; }
+    .modal-content { background: #fff; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close { font-size: 24px; cursor: pointer; color: var(--sub); }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+    .loader { text-align: center; padding: 30px; color: var(--sub); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🚗 Попутчики Акбулак</h1>
+  <select id="routeFilter" onchange="render()">
+    <option value="ALL">Все направления</option>
+    <option value="Акбулак → Оренбург">Акбулак → Оренбург</option>
+    <option value="Оренбург → Акбулак">Оренбург → Акбулак</option>
+    <option value="Акбулак → Соль-Илецк">Акбулак → Соль-Илецк</option>
+    <option value="Соль-Илецк → Акбулак">Соль-Илецк → Акбулак</option>
+    <option value="Акбулак → Актюбинск (Актобе)">Акбулак → Актюбинск (Актобе)</option>
+    <option value="Актюбинск (Актобе) → Акбулак">Актюбинск (Актобе) → Акбулак</option>
+    <option value="Акбулак → Граница (Сагарчин)">Акбулак → Граница (Сагарчин)</option>
+    <option value="Граница (Сагарчин) → Акбулак">Граница (Сагарчин) → Акбулак</option>
+  </select>
+  <div class="tabs">
+    <div class="tab active" onclick="setRole('ALL', this)">Все</div>
+    <div class="tab" onclick="setRole('Водитель', this)">Водители</div>
+    <div class="tab" onclick="setRole('Пассажир', this)">Пассажиры</div>
+  </div>
+</div>
+
+<div class="list" id="list"><div class="loader">Загрузка поездок...</div></div>
+
+<button class="fab" onclick="openModal()">+ Предложить поездку</button>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Новая поездка</h3>
+      <span class="close" onclick="closeModal()">&times;</span>
+    </div>
+    <div class="field">
+      <label>Направление</label>
+      <select id="fRoute">
+        <option>Акбулак → Оренбург</option>
+        <option>Оренбург → Акбулак</option>
+        <option>Акбулак → Соль-Илецк</option>
+        <option>Соль-Илецк → Акбулак</option>
+        <option>Акбулак → Актюбинск (Актобе)</option>
+        <option>Актюбинск (Актобе) → Акбулак</option>
+        <option>Акбулак → Граница (Сагарчин)</option>
+        <option>Граница (Сагарчин) → Акбулак</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Кто вы?</label>
+      <select id="fRole">
+        <option>Водитель</option>
+        <option>Пассажир</option>
+      </select>
+    </div>
+    <div class="field" style="display:flex; gap:8px;">
+      <div style="flex:1"><label>Дата (напр. 18.12)</label><input id="fDate" placeholder="Сегодня / 18.12"></div>
+      <div style="flex:1"><label>Время</label><input id="fTime" placeholder="08:00"></div>
+    </div>
+    <div class="field">
+      <label>Места и цена</label>
+      <input id="fPrice" placeholder="Напр: 3 места, 600 руб.">
+    </div>
+    <div class="field">
+      <label>Посылки и условия (необязательно)</label>
+      <input id="fParcels" placeholder="Возьму посылку / до аэропорта Актобе">
+    </div>
+    <div class="field">
+      <label>Комментарий</label>
+      <textarea id="fComment" rows="2" placeholder="Откуда забираю, куда еду..."></textarea>
+    </div>
+    <div class="field" style="display:flex; gap:8px;">
+      <div style="flex:1"><label>Ваше имя</label><input id="fName" placeholder="Иван"></div>
+      <div style="flex:1"><label>Телефон</label><input id="fPhone" type="tel" placeholder="+79001234567"></div>
+    </div>
+    <button class="fab" style="position:static; width:100%; margin-top:8px;" id="submitBtn" onclick="submitTrip()">Опубликовать</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbyYt1B4UWb6B1bzgt5A7CmuNeriOviktBll734iK3P1VEiLA-DcgFr0rOqBNTIhMm48sQ/exec";
+  if (window.vkBridge) { vkBridge.send("VKWebAppInit"); }
+  let trips = [];
+  let currentRole = "ALL";
+
+  async function loadTrips() {
+    try {
+      const res = await fetch(API_URL);
+      trips = await res.json();
+      trips.reverse();
+      render();
+    } catch (e) {
+      document.getElementById("list").innerHTML = '<div class="loader">Ошибка загрузки. Проверьте ссылку API.</div>';
+    }
+  }
+
+  function setRole(role, el) {
+    currentRole = role;
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+    render();
+  }
+
+  function render() {
+    const route = document.getElementById("routeFilter").value;
+    const filtered = trips.filter(t => (route === "ALL" || t.route === route) && (currentRole === "ALL" || t.role === currentRole));
+    if (!filtered.length) {
+      document.getElementById("list").innerHTML = '<div class="loader">По этому направлению пока нет активных поездок.<br>Станьте первым!</div>';
+      return;
+    }
+    document.getElementById("list").innerHTML = filtered.map(t => `
+      <div class="card">
+        <div class="card-top">
+          <div class="route">${t.route}</div>
+          <span class="badge ${t.role === 'Водитель' ? 'driver' : 'passenger'}">${t.role}</span>
+        </div>
+        <div class="datetime">📅 ${t.date} в ${t.time}</div>
+        ${t.price ? `<div class="info">💺 ${t.price}</div>` : ''}
+        ${t.parcels ? `<div class="info">📦 ${t.parcels}</div>` : ''}
+        ${t.comment ? `<div class="comment">${t.comment}</div>` : ''}
+        <div class="card-bottom">
+          <div class="author">👤 ${t.name || 'Житель'}</div>
+          ${t.phone ? `<a class="call-btn" href="tel:${t.phone.replace(/[^+\d]/g, '')}">📞 Позвонить</a>` : ''}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function openModal() { document.getElementById("modal").classList.add("open"); }
+  function closeModal() { document.getElementById("modal").classList.remove("open"); }
+
+  async function submitTrip() {
+    const phone = document.getElementById("fPhone").value.trim();
+    const date = document.getElementById("fDate").value.trim();
+    if (!phone || !date) { alert("Укажите дату и номер телефона!"); return; }
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.innerText = "Публикуем...";
+    const payload = {
+      route: document.getElementById("fRoute").value,
+      role: document.getElementById("fRole").value,
+      date: date,
+      time: document.getElementById("fTime").value.trim(),
+      price: document.getElementById("fPrice").value.trim(),
+      parcels: document.getElementById("fParcels").value.trim(),
+      comment: document.getElementById("fComment").value.trim(),
+      phone: phone,
+      name: document.getElementById("fName").value.trim()
+    };
+    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    closeModal();
+    btn.disabled = false; btn.innerText = "Опубликовать";
+    loadTrips();
+  }
+
+  loadTrips();
+</script>
+</body>
+</html>
