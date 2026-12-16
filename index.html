@@ -87,25 +87,25 @@
     </div>
     <div class="field">
       <label>Кто вы?</label>
-      <select id="fRole">
-        <option>Водитель</option>
-        <option>Пассажир</option>
+      <select id="fRole" onchange="updateFormFields()">
+        <option value="Водитель">Водитель</option>
+        <option value="Пассажир">Пассажир</option>
       </select>
     </div>
     <div class="field" style="display:flex; gap:8px;">
-      <div style="flex:1"><label>Дата (напр. 18.12)</label><input id="fDate" placeholder="Сегодня / 18.12"></div>
+      <div style="flex:1"><label id="lblDate">Дата (напр. 18.12.2026)</label><input id="fDate" placeholder="Сегодня / 18.12.2026"></div>
       <div style="flex:1"><label>Время</label><input id="fTime" placeholder="08:00"></div>
     </div>
     <div class="field">
-      <label>Места и цена</label>
+      <label id="lblPrice">Места и цена</label>
       <input id="fPrice" placeholder="Напр: 3 места, 600 руб.">
     </div>
     <div class="field">
-      <label>Посылки и условия (необязательно)</label>
+      <label id="lblParcels">Посылки и условия (необязательно)</label>
       <input id="fParcels" placeholder="Возьму посылку / до аэропорта Актобе">
     </div>
     <div class="field">
-      <label>Комментарий</label>
+      <label id="lblComment">Комментарий</label>
       <textarea id="fComment" rows="2" placeholder="Откуда забираю, куда еду..."></textarea>
     </div>
     <div class="field" style="display:flex; gap:8px;">
@@ -121,6 +121,29 @@
   if (window.vkBridge) { vkBridge.send("VKWebAppInit"); }
   let trips = [];
   let currentRole = "ALL";
+
+  function updateFormFields() {
+    const role = document.getElementById("fRole").value;
+    if (role === "Пассажир") {
+      document.getElementById("lblDate").innerText = "Дата (напр. 18.12.2026)";
+      document.getElementById("fDate").placeholder = "Сегодня / 18.12.2026";
+      document.getElementById("lblPrice").innerText = "Места";
+      document.getElementById("fPrice").placeholder = "Напр: 2 места";
+      document.getElementById("lblParcels").innerText = "Багаж, груз";
+      document.getElementById("fParcels").placeholder = "С собой рюкзак / до аэропорта Актобе";
+      document.getElementById("lblComment").innerText = "Комментарий (необязательно)";
+      document.getElementById("fComment").placeholder = "Откуда вас забрать?";
+    } else {
+      document.getElementById("lblDate").innerText = "Дата (напр. 18.12.2026)";
+      document.getElementById("fDate").placeholder = "Сегодня / 18.12.2026";
+      document.getElementById("lblPrice").innerText = "Места и цена";
+      document.getElementById("fPrice").placeholder = "Напр: 3 места, 600 руб.";
+      document.getElementById("lblParcels").innerText = "Посылки и условия (необязательно)";
+      document.getElementById("fParcels").placeholder = "Возьму посылку / до аэропорта Актобе";
+      document.getElementById("lblComment").innerText = "Комментарий";
+      document.getElementById("fComment").placeholder = "Откуда забираю, куда еду...";
+    }
+  }
 
   async function loadTrips() {
     try {
@@ -155,7 +178,7 @@
         </div>
         <div class="datetime">📅 ${t.date} в ${t.time}</div>
         ${t.price ? `<div class="info">💺 ${t.price}</div>` : ''}
-        ${t.parcels ? `<div class="info">📦 ${t.parcels}</div>` : ''}
+        ${t.parcels ? `<div class="info">${t.role === 'Пассажир' ? '🧳' : '📦'} ${t.parcels}</div>` : ''}
         ${t.comment ? `<div class="comment">${t.comment}</div>` : ''}
         <div class="card-bottom">
           <div class="author">👤 ${t.name || 'Житель'}</div>
@@ -165,7 +188,10 @@
     `).join("");
   }
 
-  function openModal() { document.getElementById("modal").classList.add("open"); }
+  function openModal() { 
+    updateFormFields();
+    document.getElementById("modal").classList.add("open"); 
+  }
   function closeModal() { document.getElementById("modal").classList.remove("open"); }
 
   async function submitTrip() {
