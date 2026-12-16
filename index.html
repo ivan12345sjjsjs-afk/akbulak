@@ -54,9 +54,9 @@
 <div id="subLock">
   <div class="icon">🔒🚗</div>
   <h2>Доступно для подписчиков</h2>
-  <p id="subText">Чтобы смотреть поездки и предлагать свои объявления, подпишитесь на нашу группу <b>«Подслушано посёлок Акбулак»</b>.</p>
+  <p id="subText">Чтобы смотреть поездки и предлагать свои объявления, подпишитесь на нашу группу <b>«Подслушано Акбулак | Оренбургская область»</b>.</p>
   <button class="join-btn" id="joinBtn" onclick="joinCommunity()">Подписаться на группу</button>
-  <a class="join-btn" id="openVkLink" href="https://vk.com" target="_blank" style="display:none;">Открыть группу ВКонтакте</a>
+  <a class="join-btn" id="openVkLink" href="https://vk.com/podslyshanoakbulak" target="_blank" style="display:none;">Перейти в сообщество</a>
   <button class="check-btn" id="recheckBtn" onclick="checkSubscription()">Я уже подписался, обновить</button>
 </div>
 
@@ -156,7 +156,7 @@
 
   function showBrowserLock() {
     document.getElementById("subLock").classList.add("show");
-    document.getElementById("subText").innerHTML = "Это приложение работает только внутри ВКонтакте для подписчиков сообщества <b>«Подслушано посёлок Акбулак»</b>.";
+    document.getElementById("subText").innerHTML = "Это приложение работает только внутри ВКонтакте для подписчиков сообщества <b>«Подслушано Акбулак | Оренбургская область»</b>.";
     document.getElementById("joinBtn").style.display = "none";
     document.getElementById("recheckBtn").style.display = "none";
     document.getElementById("openVkLink").style.display = "inline-block";
