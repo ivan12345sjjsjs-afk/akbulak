@@ -93,7 +93,7 @@
       </select>
     </div>
     <div class="field" style="display:flex; gap:8px;">
-      <div style="flex:1"><label id="lblDate">Дата (напр. 18.12.2026)</label><input id="fDate" placeholder="Сегодня / 18.12.2026"></div>
+      <div style="flex:1"><label id="lblDate">Дата (напр. 18.12.2026)</label><input id="fDate" placeholder="18.12.2026"></div>
       <div style="flex:1"><label>Время</label><input id="fTime" placeholder="08:00"></div>
     </div>
     <div class="field">
@@ -126,7 +126,7 @@
     const role = document.getElementById("fRole").value;
     if (role === "Пассажир") {
       document.getElementById("lblDate").innerText = "Дата (напр. 18.12.2026)";
-      document.getElementById("fDate").placeholder = "Сегодня / 18.12.2026";
+      document.getElementById("fDate").placeholder = "18.12.2026";
       document.getElementById("lblPrice").innerText = "Места";
       document.getElementById("fPrice").placeholder = "Напр: 2 места";
       document.getElementById("lblParcels").innerText = "Багаж, груз";
@@ -135,7 +135,7 @@
       document.getElementById("fComment").placeholder = "Откуда вас забрать?";
     } else {
       document.getElementById("lblDate").innerText = "Дата (напр. 18.12.2026)";
-      document.getElementById("fDate").placeholder = "Сегодня / 18.12.2026";
+      document.getElementById("fDate").placeholder = "18.12.2026";
       document.getElementById("lblPrice").innerText = "Места и цена";
       document.getElementById("fPrice").placeholder = "Напр: 3 места, 600 руб.";
       document.getElementById("lblParcels").innerText = "Посылки и условия (необязательно)";
