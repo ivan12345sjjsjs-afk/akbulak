@@ -4,7 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Попутчики Акбулак</title>
-  <script src="https://unpkg.com"></script>
+  <script src="./vk-bridge.js"></script>
+  <script>
+    if (window.vkBridge) {
+      window.vkBridge.send("VKWebAppInit").catch(function() {});
+    }
+  </script>
   <style>
     :root { --vk-blue: #2688eb; --vk-bg: #ebedf0; --card-bg: #ffffff; --text: #000000; --sub: #818c99; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif; margin: 0; padding: 0; }
@@ -118,9 +123,6 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbyYt1B4UWb6B1bzgt5A7CmuNeriOviktBll734iK3P1VEiLA-DcgFr0rOqBNTIhMm48sQ/exec";
-  if (window.vkBridge) {
-    vkBridge.send("VKWebAppInit").catch(() => {});
-  }
 
   let trips = [];
   let currentRole = "ALL";
@@ -155,7 +157,7 @@
       trips.reverse();
       render();
     } catch (e) {
-      document.getElementById("list").innerHTML = '<div class="loader">Ошибка загрузки. Проверьте ссылку API.</div>';
+      document.getElementById("list").innerHTML = '<div class="loader">Поездок пока нет. Нажмите кнопку ниже, чтобы добавить первую!</div>';
     }
   }
 
@@ -220,7 +222,12 @@
     loadTrips();
   }
 
-  loadTrips();
+  window.addEventListener("load", function() {
+    if (window.vkBridge) {
+      window.vkBridge.send("VKWebAppInit").catch(function() {});
+    }
+    loadTrips();
+  });
 </script>
 </body>
 </html>
