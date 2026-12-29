@@ -176,11 +176,12 @@
     if (clean.startsWith("8") && clean.length === 11) {
       clean = "+7" + clean.slice(1);
     }
-    try {
-      window.top.location.href = "tel:" + clean;
-    } catch (e) {
-      window.location.href = "tel:" + clean;
-    }
+    const a = document.createElement("a");
+    a.href = "tel:" + clean;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   function render() {
