@@ -43,16 +43,6 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
     .loader { text-align: center; padding: 30px; color: var(--sub); font-size: 14px; }
-
-    /* Всплывающее окно подтверждения звонка */
-    #callModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; justify-content: center; align-items: center; padding: 20px; }
-    #callModal.open { display: flex; }
-    .call-box { background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 330px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-    .call-box h3 { font-size: 17px; color: var(--sub); font-weight: 500; margin-bottom: 4px; }
-    .phone-display { font-size: 23px; font-weight: 700; color: #000; background: #f2f3f5; padding: 14px; border-radius: 12px; margin: 12px 0 16px 0; letter-spacing: 0.5px; }
-    .action-btn { display: block; width: 100%; padding: 13px; border-radius: 10px; font-size: 16px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; margin-bottom: 8px; }
-    .btn-green { background: #4bb34b; color: #fff; }
-    .btn-gray { background: #f2f3f5; color: #555; margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -80,16 +70,6 @@
 <div class="list" id="list"><div class="loader">Загрузка поездок...</div></div>
 
 <button class="fab" onclick="openModal()">+ Предложить поездку</button>
-
-<!-- Окно с номером телефона и кнопкой Вызов -->
-<div id="callModal" onclick="if(event.target===this) closeCallModal()">
-  <div class="call-box">
-    <h3 id="callName">Водитель</h3>
-    <div class="phone-display" id="callPhoneText">+7 900 000-00-00</div>
-    <a class="action-btn btn-green" id="directCallLink" href="tel:+79000000000" target="_top" onclick="triggerDial()">📞 Вызов</a>
-    <button type="button" class="action-btn btn-gray" onclick="closeCallModal()">Отмена</button>
-  </div>
-</div>
 
 <div class="modal" id="modal">
   <div class="modal-content">
@@ -147,7 +127,6 @@
   let trips = [];
   let filteredTrips = [];
   let currentRole = "ALL";
-  let activeCleanPhone = "";
 
   function updateFormFields() {
     const role = document.getElementById("fRole").value;
@@ -193,26 +172,15 @@
   function openCallByIndex(idx) {
     const t = filteredTrips[idx];
     if (!t || !t.phone) return;
-    const rawPhone = String(t.phone).trim();
-    let clean = rawPhone.replace(/[^+\d]/g, "");
+    let clean = String(t.phone).trim().replace(/[^+\d]/g, "");
     if (clean.startsWith("8") && clean.length === 11) {
       clean = "+7" + clean.slice(1);
     }
-    activeCleanPhone = clean || rawPhone;
-    document.getElementById("callName").innerText = t.name || t.role || "Контакт";
-    document.getElementById("callPhoneText").innerText = rawPhone;
-    document.getElementById("directCallLink").href = "tel:" + activeCleanPhone;
-    document.getElementById("callModal").classList.add("open");
-  }
-
-  function triggerDial() {
     try {
-      window.top.location.href = "tel:" + activeCleanPhone;
-    } catch (e) {}
-  }
-
-  function closeCallModal() {
-    document.getElementById("callModal").classList.remove("open");
+      window.top.location.href = "tel:" + clean;
+    } catch (e) {
+      window.location.href = "tel:" + clean;
+    }
   }
 
   function render() {
