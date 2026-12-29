@@ -169,19 +169,14 @@
     render();
   }
 
-  function openCallByIndex(idx) {
+    function openCallByIndex(idx) {
     const t = filteredTrips[idx];
     if (!t || !t.phone) return;
     let clean = String(t.phone).trim().replace(/[^+\d]/g, "");
     if (clean.startsWith("8") && clean.length === 11) {
       clean = "+7" + clean.slice(1);
     }
-    const a = document.createElement("a");
-    a.href = "tel:" + clean;
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    window.top.location.href = "tel:" + clean;
   }
 
   function render() {
