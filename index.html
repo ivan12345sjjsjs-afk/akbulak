@@ -179,7 +179,7 @@
     window.open("tel:" + clean, "_top");
   }
 
-    function render() {
+      function render() {
     const route = document.getElementById("routeFilter").value;
     filteredTrips = trips.filter(t => (route === "ALL" || t.route === route) && (currentRole === "ALL" || t.role === currentRole));
     if (!filteredTrips.length) {
@@ -203,7 +203,7 @@
         ${t.comment ? `<div class="comment">${t.comment}</div>` : ''}
         <div class="card-bottom">
           <div class="author">👤 ${t.name || 'Житель'}</div>
-          ${clean ? `<a class="call-btn" style="text-decoration:none; display:inline-block;" href="tel:${clean}">📞 Позвонить</a>` : ''}
+          ${clean ? `<a class="call-btn" style="text-decoration:none; display:inline-block;" target="_top" href="tel:${clean}">📞 Позвонить</a>` : ''}
         </div>
       </div>
     `}).join("");
