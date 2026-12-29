@@ -179,14 +179,19 @@
     window.open("tel:" + clean, "_top");
   }
 
-  function render() {
+    function render() {
     const route = document.getElementById("routeFilter").value;
     filteredTrips = trips.filter(t => (route === "ALL" || t.route === route) && (currentRole === "ALL" || t.role === currentRole));
     if (!filteredTrips.length) {
       document.getElementById("list").innerHTML = '<div class="loader">По этому направлению пока нет активных поездок.<br>Станьте первым!</div>';
       return;
     }
-    document.getElementById("list").innerHTML = filteredTrips.map((t, idx) => `
+    document.getElementById("list").innerHTML = filteredTrips.map(t => {
+      let clean = String(t.phone || "").trim().replace(/[^+\d]/g, "");
+      if (clean.startsWith("8") && clean.length === 11) {
+        clean = "+7" + clean.slice(1);
+      }
+      return `
       <div class="card">
         <div class="card-top">
           <div class="route">${t.route}</div>
@@ -198,10 +203,10 @@
         ${t.comment ? `<div class="comment">${t.comment}</div>` : ''}
         <div class="card-bottom">
           <div class="author">👤 ${t.name || 'Житель'}</div>
-          ${t.phone ? `<button type="button" class="call-btn" onclick="openCallByIndex(${idx})">📞 Позвонить</button>` : ''}
+          ${clean ? `<a class="call-btn" style="text-decoration:none; display:inline-block;" href="tel:${clean}">📞 Позвонить</a>` : ''}
         </div>
       </div>
-    `).join("");
+    `}).join("");
   }
 
   function openModal() { 
