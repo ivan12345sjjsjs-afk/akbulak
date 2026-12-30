@@ -133,7 +133,7 @@
     <div class="field" style="display:flex; gap:8px;">
       <div style="flex:1.2">
         <label>Дата (ДД.ММ.ГГГГ)</label>
-        <input id="fDate" type="tel" inputmode="numeric" maxlength="10" placeholder="18.12.2026" oninput="maskDate(this)">
+        <input id="fDate" type="tel" inputmode="numeric" maxlength="10" placeholder="31.12.2026" oninput="maskDate(this)">
       </div>
       <div style="flex:0.8">
         <label>Время (ЧЧ:ММ)</label>
@@ -413,7 +413,7 @@
 
     const dMatch = dateVal.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
     if (!dMatch) {
-      alert("Укажите дату строго в формате ДД.ММ.ГГГГ (например: 18.12.2026, год обязательно 4 цифры)!");
+      alert("Укажите дату строго в формате ДД.ММ.ГГГГ (например: 31.12.2026, год обязательно 4 цифры)!");
       return null;
     }
     const day = Number(dMatch[1]), month = Number(dMatch[2]), year = Number(dMatch[3]);
