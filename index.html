@@ -166,7 +166,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbyYt1B4UWb6B1bzgt5A7CmuNeriOviktBll734iK3P1VEiLA-DcgFr0rOqBNTIhMm48sQ/exec";
-  const ADMIN_VK_ID = "505525698"; // Сюда можно вписать ваш цифровой ID ВКонтакте, чтобы править любые объявления
+  const ADMIN_VK_ID = "505525698"; // Сюда впишите ваш цифровой ID ВКонтакте
 
   let trips = [];
   let filteredTrips = [];
@@ -176,18 +176,27 @@
   let editingRow = null;
   let currentOwnerId = "";
 
-    async function initOwnerIdentity() {
+  async function initOwnerIdentity() {
     currentOwnerId = "";
     try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const vkIdFromUrl = urlParams.get("vk_user_id");
-      if (vkIdFromUrl) {
-        currentOwnerId = String(vkIdFromUrl);
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashStr = window.location.hash.replace(/^#/, "");
+      const hashParams = new URLSearchParams(hashStr.includes("?") ? hashStr.split("?")[1] : hashStr);
+      const idFromUrl = searchParams.get("vk_user_id") || hashParams.get("vk_user_id");
+      if (idFromUrl) {
+        currentOwnerId = String(idFromUrl);
         return;
       }
     } catch (e) {}
 
     if (window.vkBridge) {
+      try {
+        const launch = await window.vkBridge.send("VKWebAppGetLaunchParams");
+        if (launch && launch.vk_user_id) {
+          currentOwnerId = String(launch.vk_user_id);
+          return;
+        }
+      } catch (e) {}
       try {
         const user = await window.vkBridge.send("VKWebAppGetUserInfo");
         if (user && user.id) {
@@ -199,15 +208,9 @@
 
   function isMyTrip(t) {
     if (!t || !currentOwnerId) return false;
-    if (ADMIN_VK_ID !== "" && currentOwnerId === String(ADMIN_VK_ID)) return true;
+    if (ADMIN_VK_ID !== "" && String(currentOwnerId) === String(ADMIN_VK_ID).trim()) return true;
     if (!t.ownerId) return false;
-    return String(t.ownerId) === currentOwnerId;
-  }
-
-  function isMyTrip(t) {
-    if (!t || !t.ownerId || !currentOwnerId) return false;
-    if (ADMIN_VK_ID !== "" && currentOwnerId === String(ADMIN_VK_ID)) return true;
-    return String(t.ownerId) === currentOwnerId;
+    return String(t.ownerId).trim() === String(currentOwnerId);
   }
 
   function maskDate(el) {
@@ -268,19 +271,11 @@
     }
   }
 
-  function getTimestamp(t) {
-    const dp = String(t.date || "").split(".");
-    const tp = String(t.time || "23:59").split(":");
-    if (dp.length !== 3) return 9999999999999;
-    const d = new Date(Number(dp[2]), Number(dp[1]) - 1, Number(dp[0]), Number(tp[0]) || 0, Number(tp[1]) || 0);
-    return isNaN(d.getTime()) ? 9999999999999 : d.getTime();
-  }
-
   async function loadTrips() {
     try {
       const res = await fetch(API_URL);
       trips = await res.json();
-      trips.sort((a, b) => getTimestamp(a) - getTimestamp(b));
+      trips.reverse();
       render();
     } catch (e) {
       document.getElementById("list").innerHTML = '<div class="loader">Поездок пока нет. Нажмите кнопку ниже, чтобы добавить первую!</div>';
