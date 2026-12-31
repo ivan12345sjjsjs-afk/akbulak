@@ -271,11 +271,19 @@
     }
   }
 
+    function getTimestamp(t) {
+    const dp = String(t.date || "").split(".");
+    const tp = String(t.time || "23:59").split(":");
+    if (dp.length !== 3) return 9999999999999;
+    const d = new Date(Number(dp[2]), Number(dp[1]) - 1, Number(dp[0]), Number(tp[0]) || 0, Number(tp[1]) || 0);
+    return isNaN(d.getTime()) ? 9999999999999 : d.getTime();
+  }
+
   async function loadTrips() {
     try {
       const res = await fetch(API_URL);
       trips = await res.json();
-      trips.reverse();
+      trips.sort((a, b) => getTimestamp(a) - getTimestamp(b));
       render();
     } catch (e) {
       document.getElementById("list").innerHTML = '<div class="loader">Поездок пока нет. Нажмите кнопку ниже, чтобы добавить первую!</div>';
