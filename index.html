@@ -38,7 +38,7 @@
     .card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; gap: 8px; }
     .author-block { display: flex; flex-direction: column; gap: 4px; }
     .author { font-size: 13px; font-weight: 500; }
-    .edit-link { font-size: 12px; color: var(--sub); background: none; border: none; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; }
+    .edit-link { font-size: 12px; color: var(--vk-blue); background: none; border: none; padding: 0; text-align: left; cursor: pointer; font-weight: 500; }
     .call-btn { background: #4bb34b; color: #fff; text-decoration: none; padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; display: inline-block; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
     .fab { position: fixed; bottom: 16px; left: 16px; right: 16px; background: var(--vk-blue); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(38,136,235,0.4); cursor: pointer; z-index: 20; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; align-items: flex-end; }
@@ -60,11 +60,6 @@
     .price-wrap:focus-within { border-color: var(--vk-blue); background: #fff; }
     .price-wrap input { border: none; background: transparent; }
     .price-suffix { padding: 10px 12px 10px 6px; font-size: 14px; font-weight: 600; color: var(--sub); user-select: none; }
-    #authModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; justify-content: center; align-items: center; padding: 20px; }
-    #authModal.open { display: flex; }
-    .auth-box { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 330px; text-align: center; }
-    .auth-box h3 { font-size: 17px; margin-bottom: 6px; }
-    .auth-box p { font-size: 13px; color: var(--sub); margin-bottom: 12px; }
     .btn-danger { background: #e64646; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; width: 100%; cursor: pointer; margin-top: 8px; }
   </style>
 </head>
@@ -93,16 +88,6 @@
 <div class="list" id="list"><div class="loader">Загрузка поездок...</div></div>
 
 <button class="fab" onclick="openCreateModal()">+ Предложить поездку</button>
-
-<div id="authModal" onclick="if(event.target===this) closeAuthModal()">
-  <div class="auth-box">
-    <h3>Управление поездкой</h3>
-    <p>Введите <b>последние 4 цифры</b> номера телефона, указанного в этом объявлении:</p>
-    <input id="authLast4" type="tel" inputmode="numeric" maxlength="4" placeholder="Например: 9452" style="text-align:center; font-size:18px; font-weight:700; letter-spacing:3px; margin-bottom:12px;">
-    <button type="button" class="fab" style="position:static; width:100%;" onclick="verifyLast4()">Продолжить</button>
-    <button type="button" style="background:none; border:none; color:var(--sub); margin-top:10px; font-size:14px; cursor:pointer;" onclick="closeAuthModal()">Отмена</button>
-  </div>
-</div>
 
 <div class="modal" id="modal">
   <div class="modal-content">
@@ -181,6 +166,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbyYt1B4UWb6B1bzgt5A7CmuNeriOviktBll734iK3P1VEiLA-DcgFr0rOqBNTIhMm48sQ/exec";
+  const ADMIN_VK_ID = "505525698"; // Сюда можно вписать ваш цифровой ID ВКонтакте, чтобы править любые объявления
 
   let trips = [];
   let filteredTrips = [];
@@ -188,16 +174,24 @@
   let currentRole = "ALL";
   let selectedSeats = 4;
   let editingRow = null;
-  let pendingManageTrip = null;
+  let currentOwnerId = "";
 
-  function getMyPhones() {
-    try { return JSON.parse(localStorage.getItem("akb_my_phones") || "[]"); } catch (e) { return []; }
+  async function initOwnerIdentity() {
+    currentOwnerId = "";
+    if (window.vkBridge) {
+      try {
+        const user = await window.vkBridge.send("VKWebAppGetUserInfo");
+        if (user && user.id) {
+          currentOwnerId = String(user.id);
+        }
+      } catch (e) {}
+    }
   }
-  function saveMyPhone(digits10) {
-    try {
-      const list = getMyPhones();
-      if (!list.includes(digits10)) { list.push(digits10); localStorage.setItem("akb_my_phones", JSON.stringify(list)); }
-    } catch (e) {}
+
+  function isMyTrip(t) {
+    if (!t || !t.ownerId || !currentOwnerId) return false;
+    if (ADMIN_VK_ID !== "" && currentOwnerId === String(ADMIN_VK_ID)) return true;
+    return String(t.ownerId) === currentOwnerId;
   }
 
   function maskDate(el) {
@@ -306,6 +300,7 @@
       let clean = String(t.phone || "").trim().replace(/[^+\d]/g, "");
       if (clean.startsWith("8") && clean.length === 11) clean = "+7" + clean.slice(1);
       if (clean.length === 10) clean = "+7" + clean;
+      const canEdit = isMyTrip(t);
       return `
       <div class="card">
         <div class="card-top">
@@ -319,7 +314,7 @@
         <div class="card-bottom">
           <div class="author-block">
             <div class="author">👤 ${t.name || 'Житель'}</div>
-            <button type="button" class="edit-link" onclick="startManageTrip(${idx})">✏️ Изменить / Удалить</button>
+            ${canEdit ? `<button type="button" class="edit-link" onclick="openEditByIndex(${idx})">✏️ Изменить / Удалить</button>` : ''}
           </div>
           ${clean ? `<a class="call-btn" style="text-decoration:none; display:inline-block;" target="_top" href="tel:${clean}">📞 Позвонить</a>` : ''}
         </div>
@@ -342,38 +337,9 @@
     document.getElementById("modal").classList.add("open");
   }
 
-  function startManageTrip(idx) {
+  function openEditByIndex(idx) {
     const t = filteredTrips[idx];
-    if (!t) return;
-    pendingManageTrip = t;
-    let digits = String(t.phone || "").replace(/\D/g, "");
-    if (digits.length === 11) digits = digits.slice(1);
-
-    if (getMyPhones().includes(digits)) {
-      openEditModal(t);
-    } else {
-      document.getElementById("authLast4").value = "";
-      document.getElementById("authModal").classList.add("open");
-    }
-  }
-
-  function closeAuthModal() { document.getElementById("authModal").classList.remove("open"); }
-
-  function verifyLast4() {
-    const entered = document.getElementById("authLast4").value.replace(/\D/g, "");
-    if (!pendingManageTrip || entered.length !== 4) { alert("Введите ровно 4 последние цифры номера!"); return; }
-    const digits = String(pendingManageTrip.phone || "").replace(/\D/g, "");
-    if (digits.slice(-4) === entered) {
-      let d10 = digits.length === 11 ? digits.slice(1) : digits;
-      saveMyPhone(d10);
-      closeAuthModal();
-      openEditModal(pendingManageTrip);
-    } else {
-      alert("Неверные цифры! Введите последние 4 цифры номера телефона автора объявления.");
-    }
-  }
-
-  function openEditModal(t) {
+    if (!t || !isMyTrip(t)) return;
     editingRow = t.row;
     document.getElementById("modalTitle").innerText = "Редактировать поездку";
     document.getElementById("submitBtn").innerText = "Сохранить изменения";
@@ -455,7 +421,6 @@
       parcels: document.getElementById("fParcels").value.trim(),
       comment: document.getElementById("fComment").value.trim(),
       phone: "+7" + phoneDigits,
-      phoneDigits: phoneDigits,
       name: document.getElementById("fName").value.trim()
     };
   }
@@ -471,6 +436,7 @@
     const payload = {
       action: editingRow ? "edit" : "create",
       row: editingRow,
+      ownerId: currentOwnerId,
       route: valid.route,
       role: valid.role,
       date: valid.date,
@@ -490,12 +456,10 @@
       } else if (data.status === "error") {
         alert(data.message || "Ошибка при сохранении");
       } else {
-        saveMyPhone(valid.phoneDigits);
         closeModal();
         await loadTrips();
       }
     } catch (e) {
-      saveMyPhone(valid.phoneDigits);
       closeModal();
       await loadTrips();
     }
@@ -505,28 +469,35 @@
 
   async function deleteCurrentTrip() {
     if (!editingRow) return;
-    if (!confirm("Точно удалить эту поездку?")) return;
     const delBtn = document.getElementById("deleteBtn");
     delBtn.disabled = true;
     delBtn.innerText = "Удаляем...";
-    const phoneDigits = document.getElementById("fPhone").value.replace(/\D/g, "");
     try {
-      await fetch(API_URL, {
+      const res = await fetch(API_URL, {
         method: "POST",
-        body: JSON.stringify({ action: "delete", row: editingRow, phone: "+7" + phoneDigits })
+        body: JSON.stringify({ action: "delete", row: editingRow, ownerId: currentOwnerId })
       });
-    } catch (e) {}
+      const data = await res.json();
+      if (data.status === "error") {
+        alert(data.message || "Не удалось удалить поездку");
+      } else {
+        closeModal();
+        await loadTrips();
+      }
+    } catch (e) {
+      closeModal();
+      await loadTrips();
+    }
     delBtn.disabled = false;
     delBtn.innerText = "🗑 Удалить поездку";
-    closeModal();
-    await loadTrips();
   }
 
-  window.addEventListener("load", function() {
+  window.addEventListener("load", async function() {
     if (window.vkBridge) {
       window.vkBridge.send("VKWebAppInit").catch(function() {});
     }
-    loadTrips();
+    await initOwnerIdentity();
+    await loadTrips();
   });
 </script>
 </body>
