@@ -176,8 +176,17 @@
   let editingRow = null;
   let currentOwnerId = "";
 
-  async function initOwnerIdentity() {
+    async function initOwnerIdentity() {
     currentOwnerId = "";
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const vkIdFromUrl = urlParams.get("vk_user_id");
+      if (vkIdFromUrl) {
+        currentOwnerId = String(vkIdFromUrl);
+        return;
+      }
+    } catch (e) {}
+
     if (window.vkBridge) {
       try {
         const user = await window.vkBridge.send("VKWebAppGetUserInfo");
@@ -186,6 +195,13 @@
         }
       } catch (e) {}
     }
+  }
+
+  function isMyTrip(t) {
+    if (!t || !currentOwnerId) return false;
+    if (ADMIN_VK_ID !== "" && currentOwnerId === String(ADMIN_VK_ID)) return true;
+    if (!t.ownerId) return false;
+    return String(t.ownerId) === currentOwnerId;
   }
 
   function isMyTrip(t) {
